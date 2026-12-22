@@ -306,6 +306,28 @@ describe('spy', function () {
     expect(jobs[2].data).toEqual({ value: 'bulk3' })
   })
 
+  it('should track jobs created by flow()', async function () {
+    ctx.boss = await helper.start({ ...ctx.bossConfig, __test__enableSpies: true })
+
+    const childQueue = ctx.schema + '_child'
+
+    await ctx.boss.createQueue(childQueue)
+
+    const parentSpy = ctx.boss.getSpy(ctx.schema)
+    const childSpy = ctx.boss.getSpy(childQueue)
+
+    const flow = await ctx.boss.flow([
+      { ref: 'parent', name: ctx.schema, data: { value: 'parent' } },
+      { ref: 'child', name: childQueue, data: { value: 'child' }, dependsOn: ['parent'] }
+    ])
+
+    const parent = await parentSpy.waitForJobWithId(flow.parent, 'created')
+    const child = await childSpy.waitForJobWithId(flow.child, 'created')
+
+    expect(parent.data).toEqual({ value: 'parent' })
+    expect(child.data).toEqual({ value: 'child' })
+  })
+
   it('should protect against data mutation', async function () {
     ctx.boss = await helper.start({ ...ctx.bossConfig, __test__enableSpies: true })
 
