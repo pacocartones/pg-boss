@@ -2643,12 +2643,6 @@ class Manager extends EventEmitter implements types.EventsMixin {
       await this.#rethrowInsertError(err, [...byQueue.keys()], !options.db)
     }
 
-    if (this.config.__test__enableSpies) {
-      for (const job of flowJobs) {
-        this.#spies.get(job.name)?.addJob(refToId[job.ref], job.name, job.data ?? {}, 'created')
-      }
-    }
-
     return refToId
   }
 
